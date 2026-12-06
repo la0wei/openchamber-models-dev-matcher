@@ -1,0 +1,19 @@
+# Binaries / build output
+/modesdev-matcher
+*.exe
+/frontend/dist/*
+!/frontend/dist/.gitkeep
+node_modules/
+.svelte-kit/
+
+# Local config & caches (never commit a real opencode.json or backups)
+opencode.json
+*.bak
+.modelsdev-cache.json
+models.dev.cache.json
+
+# OS / editor
+.DS_Store
+*.user
+.vscode/*
+!.vscode/extensions.json

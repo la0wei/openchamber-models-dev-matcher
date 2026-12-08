@@ -518,9 +518,9 @@
           <SlidersHorizontal class="size-4.5" />
         </div>
         <div>
-          <h1 class="text-base leading-tight font-semibold">OpenCode 模型配置</h1>
+          <h1 class="text-lg leading-tight font-semibold tracking-tight">OpenCode 模型配置</h1>
           <p class="text-muted-foreground text-xs">
-            modesdev-matcher · Web 版（纯 Go 后端 + Svelte + shadcn-svelte）
+            为本地模型补齐能力配置，并写回 opencode.json
           </p>
         </div>
       </div>
@@ -533,14 +533,14 @@
         </Badge>
       {:else if catalog?.loading}
         <Badge variant="secondary">
-          <RefreshCw class="animate-spin" /> 加载中…
+          <RefreshCw class="motion-safe:animate-spin" /> 加载中…
         </Badge>
       {:else}
         <Badge variant="destructive">models.dev 未加载</Badge>
       {/if}
 
       <Button variant="outline" size="sm" disabled={refreshingCatalog || catalog?.loading} onclick={refreshCatalog}>
-        <RefreshCw class={refreshingCatalog ? "animate-spin" : ""} />
+        <RefreshCw class={refreshingCatalog ? "motion-safe:animate-spin" : ""} />
         刷新 models.dev
       </Button>
       <Button variant="outline" size="sm" onclick={toggleReport}>
@@ -567,7 +567,7 @@
           }}
         />
         <Button variant="outline" size="sm" disabled={loadingConfig} onclick={() => void loadConfig(configPathInput)}>
-          打开
+          打开配置
         </Button>
         <Button
           variant="ghost"
@@ -602,26 +602,32 @@
             {#each groups as group (group.providerId)}
               <div>
                 <div class="mb-1 flex items-center gap-2 px-1">
-                  <span class="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+                  <span class="text-muted-foreground text-xs font-semibold">
                     {group.providerId}
                   </span>
-                  <Badge variant="outline" class="text-[10px]">{group.items.length}</Badge>
+                  <Badge variant="outline">{group.items.length}</Badge>
                 </div>
                 <div class="space-y-1">
                   {#each group.items as m (keyOf(m.providerId, m.modelId))}
                     <button
                       type="button"
                       onclick={() => void selectModel(m)}
+                      aria-current={selected?.fullId === m.fullId || undefined}
                       class={cn(
-                        "hover:bg-accent w-full rounded-lg px-3 py-2 text-left transition-colors",
+                        "hover:bg-accent focus-visible:ring-ring/50 focus-visible:ring-[3px] focus-visible:outline-none w-full rounded-lg px-3 py-2 text-left transition-colors",
                         selected?.fullId === m.fullId && "bg-accent ring-ring ring-1",
                       )}
                     >
                       <div class="flex items-center justify-between gap-2">
                         <span class="truncate text-sm font-medium">{m.modelId}</span>
-                        {#if appliedKeys.has(keyOf(m.providerId, m.modelId))}
-                          <span class="bg-warning size-1.5 shrink-0 rounded-full" title="已应用，未保存"></span>
-                        {/if}
+                        <span class="flex shrink-0 items-center gap-1.5">
+                          {#if selected?.fullId === m.fullId}
+                            <Check class="size-4" aria-label="当前模型" />
+                          {/if}
+                          {#if appliedKeys.has(keyOf(m.providerId, m.modelId))}
+                            <span class="bg-warning size-1.5 rounded-full" title="已应用，未保存"></span>
+                          {/if}
+                        </span>
                       </div>
                       <div class="text-muted-foreground truncate text-xs">
                         {#if m.name && m.name !== m.modelId}
@@ -648,7 +654,7 @@
         {#if errorMessage}
           <Alert variant="destructive">
             <AlertCircle />
-            <AlertTitle>出错了</AlertTitle>
+            <AlertTitle>操作失败</AlertTitle>
             <AlertDescription>
               <span class="flex items-start justify-between gap-3">
                 <span class="whitespace-pre-wrap">{errorMessage}</span>
@@ -793,14 +799,21 @@
                       <button
                         type="button"
                         onclick={() => (selectedCatalog = m)}
+                        aria-pressed={!!selectedCatalog &&
+                          keyOf(selectedCatalog.providerId, selectedCatalog.id) === keyOf(m.providerId, m.id)}
                         class={cn(
-                          "hover:bg-accent block w-full px-3 py-2 text-left transition-colors",
+                          "hover:bg-accent focus-visible:ring-ring/50 focus-visible:ring-[3px] focus-visible:outline-none block w-full px-3 py-2 text-left transition-colors",
                           selectedCatalog && keyOf(selectedCatalog.providerId, selectedCatalog.id) === keyOf(m.providerId, m.id) && "bg-accent",
                         )}
                       >
-                        <div class="truncate text-sm">
-                          <span class="font-mono font-medium">{m.providerId} / {m.id}</span>
-                          <span class="text-muted-foreground"> — {m.name}</span>
+                        <div class="flex items-start gap-2">
+                          <span class="min-w-0 flex-1 truncate text-sm">
+                            <span class="font-mono font-medium">{m.providerId} / {m.id}</span>
+                            <span class="text-muted-foreground"> — {m.name}</span>
+                          </span>
+                          {#if selectedCatalog && keyOf(selectedCatalog.providerId, selectedCatalog.id) === keyOf(m.providerId, m.id)}
+                            <Check class="mt-0.5 size-4 shrink-0" aria-label="已选条目" />
+                          {/if}
                         </div>
                         <div class="mt-1 flex flex-wrap gap-1">
                           {#if m.limitContext > 0}<Badge variant="outline">{fmtNum(m.limitContext)} ctx</Badge>{/if}
@@ -815,16 +828,25 @@
 
                 <div class="text-muted-foreground space-y-1 text-xs">
                   {#if selectedCatalog}
-                    <p>
-                      <span class="font-medium text-foreground">来源：</span>
-                      <span class="font-mono">{selectedCatalog.providerId} / {selectedCatalog.id}</span>
-                      {#if selectedCatalog.description} — {selectedCatalog.description}{/if}
-                    </p>
-                    <p>
-                      上下文 {fmtNum(selectedCatalog.limitContext)} · 输出 {fmtNum(selectedCatalog.limitOutput)}
-                      {#if selectedCatalog.limitInput > 0} · 输入 {fmtNum(selectedCatalog.limitInput)}{/if}
-                      · 输入模态 {joinList(selectedCatalog.inputs) || "—"} · 输出模态 {joinList(selectedCatalog.outputs) || "—"}
-                    </p>
+                    <dl class="grid grid-cols-[4.5rem_1fr] gap-x-3 gap-y-1">
+                      <dt class="font-medium text-foreground">来源</dt>
+                      <dd>
+                        <span class="font-mono">{selectedCatalog.providerId} / {selectedCatalog.id}</span>
+                        {#if selectedCatalog.description}<span> — {selectedCatalog.description}</span>{/if}
+                      </dd>
+                      <dt class="font-medium text-foreground">上下文</dt>
+                      <dd class="font-mono">{fmtNum(selectedCatalog.limitContext)}</dd>
+                      <dt class="font-medium text-foreground">输出限制</dt>
+                      <dd class="font-mono">{fmtNum(selectedCatalog.limitOutput)}</dd>
+                      {#if selectedCatalog.limitInput > 0}
+                        <dt class="font-medium text-foreground">输入限制</dt>
+                        <dd class="font-mono">{fmtNum(selectedCatalog.limitInput)}</dd>
+                      {/if}
+                      <dt class="font-medium text-foreground">输入模态</dt>
+                      <dd class="font-mono">{joinList(selectedCatalog.inputs) || "—"}</dd>
+                      <dt class="font-medium text-foreground">输出模态</dt>
+                      <dd class="font-mono">{joinList(selectedCatalog.outputs) || "—"}</dd>
+                    </dl>
                   {:else}
                     <p>搜索模型 ID、名称或 Provider，然后在结果中确认条目；也可以点“自动匹配”定位建议条目。</p>
                   {/if}

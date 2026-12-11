@@ -26,7 +26,7 @@ OpenCode 模型配置工具的 Web 版：由 C# WinForms 版
   须点“应用到当前模型”再“保存配置”。
 - 可导入：输入/输出模态、工具调用、温度、上下文/输入/输出限制、推理能力、
   思考 effort 档位，以及 `reasoningField`。默认不改 `modelID` 与显示名称（可勾选同时导入）。
-- 思考档位既可多选、也可自定义额外档位，并可一键“仅保留 max”（对应“只开放最高档”的模型）。
+- 思考档位既可多选、也可自定义额外档位，并可一键“仅保留最高档”：只保留当前档位列表中已有的最高档（`none` < `minimal` < `low` < `medium` < `high` < `xhigh` < `max`，`default` 排名最低），绝不凭空新增档位——列表中无 `max` 时不会写入 `max`，避免上游拒绝不支持的 `reasoningEffort`；含未知自定义档位时拒绝改动并提示手动编辑。
 - 写入 `capabilities.reasoning` 对象，不依赖旧式单个 `variants` 对象；
   已有旧式 V1 `variants` 对象在应用时无损转换成 V2 数组，不丢设置。
 - 完整保留未知字段、Provider 设置、密钥引用、headers/body、cost 与键顺序。

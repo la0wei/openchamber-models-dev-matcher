@@ -36,6 +36,8 @@
   import { Separator } from "$lib/components/ui/separator";
 
   const FIXED_EFFORTS = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
+  // `default` (provider default, adds no variant) ranks below `none`.
+  const EFFORT_RANK_ORDER = ["default", ...FIXED_EFFORTS];
   const COMMON_INPUTS = ["text", "image", "audio", "video", "pdf"];
   const COMMON_OUTPUTS = ["text", "image", "audio"];
 
@@ -147,6 +149,58 @@
       outputLimit: parseLimit(outputLimitText),
       reasoningField: reasoningField.trim(),
     };
+  }
+
+  // Highest level among the currently selected efforts. Never invents
+  // a level: OpenCode rejects unknown variants at model resolution and
+  // an upstream without `max` may reject reasoningEffort=max outright;
+  // there is no reliable downgrade layer. Unrankable custom levels and
+  // an empty selection leave the list untouched.
+  function highestExistingEffort(efforts: readonly string[]): { level?: string; unknown: string[] } {
+    const rank = new Map(EFFORT_RANK_ORDER.map((e, i) => [e, i]));
+    let best: string | undefined;
+    let bestRank = -1;
+    const unknown: string[] = [];
+    const seen = new Set<string>();
+    for (const raw of efforts) {
+      const token = raw.trim();
+      if (token === "") continue;
+      const r = rank.get(token.toLowerCase());
+      if (r === undefined) {
+        const key = token.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          unknown.push(token);
+        }
+        continue;
+      }
+      if (r > bestRank) {
+        best = token;
+        bestRank = r;
+      }
+    }
+    if (unknown.length > 0) return { unknown };
+    return best === undefined ? { unknown } : { level: best, unknown };
+  }
+
+  function keepOnlyHighestEffort() {
+    const current = captureState().reasoningEfforts;
+    const result = highestExistingEffort(current);
+    if (result.unknown.length > 0) {
+      errorMessage = `无法对档位「${result.unknown.join("、")}」排序（未知顺序），请手动编辑。未做改动。`;
+      return;
+    }
+    if (!result.level) {
+      errorMessage = "当前没有已选档位——请先导入匹配或勾选档位。未做改动。";
+      return;
+    }
+    if (current.length === 1) {
+      statusMessage = `${result.level} 已经是唯一档位，未改动。`;
+      return;
+    }
+    reasoningEfforts = [result.level];
+    extraEffortsText = "";
+    statusMessage = `已仅保留最高档 ${result.level}（取自当前列表，不新增档位）。`;
   }
 
   let editorDirty = $derived(
@@ -966,9 +1020,9 @@
                     variant="outline"
                     size="sm"
                     disabled={!reasoningSupported}
-                    onclick={() => (reasoningEfforts = ["max"])}
+                    onclick={keepOnlyHighestEffort}
                   >
-                    仅保留 max
+                    仅保留最高档
                   </Button>
                   <Button
                     variant="outline"
@@ -987,6 +1041,9 @@
                     清空
                   </Button>
                 </div>
+                <p class="text-muted-foreground text-xs">
+                  “仅保留最高档”只保留当前已选档位中的最高档，不会新增档位：列表中有 max 才保留 max，最高为 high 时只保留 high；自定义档位无法排序时会拒绝改动。
+                </p>
 
                 <div class="space-y-1.5">
                   <Label for="extra-efforts">额外档位（逗号分隔，应用时合并）</Label>

@@ -1,0 +1,43 @@
+{
+  "name": "openchamber-modesdev-matcher",
+  "version": "0.1.0",
+  "description": "OpenChamber extension: match configured models to models.dev capability entries and write them back to opencode.json.",
+  "type": "module",
+  "openchamber": {
+    "apiVersion": 1,
+    "engines": {
+      "openchamber": ">=2.0.0"
+    },
+    "id": "modesdev-matcher",
+    "name": "models.dev Matcher",
+    "icon": "icon.svg",
+    "contributes": {
+      "panel": {
+        "entry": "panel/index.html"
+      },
+      "page": true,
+      "filesystem": [
+        "~/.config/opencode/opencode.json",
+        "~/.config/opencode/opencode.json.*.bak",
+        "~/.config/opencode/opencode.jsonc",
+        "~/.config/opencode/opencode.jsonc.*.bak"
+      ],
+      "origins": ["https://models.dev"]
+    }
+  },
+  "scripts": {
+    "build": "esbuild panel/main.ts --bundle --format=iife --platform=browser --target=es2020 --charset=utf8 --outfile=panel/main.js",
+    "build:dev": "esbuild panel/main.ts --bundle --format=iife --platform=browser --target=es2020 --charset=utf8 --outfile=panel/main.js",
+    "typecheck": "tsc --noEmit",
+    "test": "esbuild test/core.test.ts --bundle --platform=node --format=cjs --main-fields=module,main --outfile=.test-build.cjs && node --test .test-build.cjs"
+  },
+  "dependencies": {
+    "jsonc-parser": "^3.3.1"
+  },
+  "devDependencies": {
+    "@openchamber/sdk": "^2.0.0",
+    "@types/node": "^22.0.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.6.0"
+  }
+}

@@ -66,6 +66,15 @@ test("search ranks exact id first", () => {
   assert.equal(r[0]?.id, "gemma-4-31b-it");
 });
 
+test("global search includes matching models from every provider", () => {
+  const c = Catalog.parse({
+    alpha: { models: { "deepseek-v4.1-flash-1017": { name: "DeepSeek V4.1 Flash 1017" } } },
+    beta: { models: { "deepseek-v4.1-flash-1017": { name: "DeepSeek V4.1 Flash 1017" } } },
+  });
+  const r = c.search(undefined, "deepseek-v4.1-flash-1017", 200);
+  assert.deepEqual(r.map((m) => m.providerID), ["alpha", "beta"]);
+});
+
 test("import + apply writes capabilities, preserves unknown fields, converts legacy variants", () => {
   const c = Catalog.parse(apiJson);
   const src = c.autoMatch("deepseek", "deepseek-v4.1-flash", "deepseek-v4.1-flash", "")!;

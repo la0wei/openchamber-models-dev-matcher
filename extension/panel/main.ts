@@ -273,43 +273,59 @@ class MatcherPanel {
     this.ui.editor.innerHTML = `
       <div class="card">
         <h3>${esc(t("matchCardTitle"))} — ${esc(m.providerID)} / ${esc(m.key)}</h3>
-        <label class="field">${esc(t("upstreamId"))}<input type="text" data-el="modelID" value="${esc(s.modelID)}" /></label>
-        <label class="field">${esc(t("displayName"))}<input type="text" data-el="name" value="${esc(s.name)}" /></label>
-        <div class="matchline">
-          <span class="sugg">${esc(sugg ? `${t("autoMatchLabel")} ${sugg.providerID} / ${sugg.id} — ${sugg.name}` : t("noMatch"))}</span>
-          <button data-el="importSugg" ${sugg ? "" : "disabled"}>${esc(t("importMatch"))}</button>
-        </div>
-        <label class="field" style="margin-top:8px">${esc(t("searchLabel"))}
-          <input type="text" data-el="search" placeholder="${esc(t("searchPlaceholder"))}" />
-        </label>
-        <p class="hint">${esc(t("searchHint"))}</p>
-        <div class="results" data-el="results"></div>
-        <div class="checks">
-          ${chk("upName", false, t("alsoImportName"))}
-          ${chk("upModelID", false, t("alsoImportModelId"))}
+        <div class="match-layout">
+          <div class="match-settings">
+            <div class="identity-grid">
+              <label class="field">${esc(t("upstreamId"))}<input type="text" data-el="modelID" value="${esc(s.modelID)}" /></label>
+              <label class="field">${esc(t("displayName"))}<input type="text" data-el="name" value="${esc(s.name)}" /></label>
+            </div>
+            <div class="matchline">
+              <span class="sugg">${esc(sugg ? `${t("autoMatchLabel")} ${sugg.providerID} / ${sugg.id} — ${sugg.name}` : t("noMatch"))}</span>
+              <button data-el="importSugg" ${sugg ? "" : "disabled"}>${esc(t("importMatch"))}</button>
+            </div>
+            <div class="checks import-options">
+              ${chk("upName", false, t("alsoImportName"))}
+              ${chk("upModelID", false, t("alsoImportModelId"))}
+            </div>
+          </div>
+          <div class="match-search">
+            <label class="field">${esc(t("searchLabel"))}
+              <input type="text" data-el="search" placeholder="${esc(t("searchPlaceholder"))}" />
+            </label>
+            <p class="hint">${esc(t("searchHint"))}</p>
+            <div class="results" data-el="results"></div>
+          </div>
         </div>
       </div>
       <div class="grid2">
         <div class="card"><h3>${esc(t("capabilitiesTitle"))}</h3>
-          <label class="field">${esc(t("inputs"))}<input type="text" data-el="inputs" value="${esc(s.inputs.join(", "))}" /></label>
-          <label class="field">${esc(t("outputs"))}<input type="text" data-el="outputs" value="${esc(s.outputs.join(", "))}" /></label>
+          <div class="form-grid">
+            <label class="field">${esc(t("inputs"))}<input type="text" data-el="inputs" value="${esc(s.inputs.join(", "))}" /></label>
+            <label class="field">${esc(t("outputs"))}<input type="text" data-el="outputs" value="${esc(s.outputs.join(", "))}" /></label>
+          </div>
           <div class="checks">
             ${chk("tools", s.tools, t("tools"))}
             ${chk("temperature", s.temperature, t("temperature"))}
           </div>
-          <label class="field">${esc(t("contextLimit"))}<input type="number" data-el="context" value="${s.context || ""}" /></label>
-          <label class="field">${esc(t("inputLimit"))}<input type="number" data-el="ilimit" value="${s.inputLimit || ""}" /></label>
-          <label class="field">${esc(t("outputLimit"))}<input type="number" data-el="olimit" value="${s.outputLimit || ""}" /></label>
+          <div class="limits-grid">
+            <label class="field">${esc(t("contextLimit"))}<input type="number" data-el="context" value="${s.context || ""}" /></label>
+            <label class="field">${esc(t("inputLimit"))}<input type="number" data-el="ilimit" value="${s.inputLimit || ""}" /></label>
+            <label class="field">${esc(t("outputLimit"))}<input type="number" data-el="olimit" value="${s.outputLimit || ""}" /></label>
+          </div>
         </div>
         <div class="card"><h3>${esc(t("reasoningTitle"))}</h3>
           <div class="checks">
             ${chk("rsup", s.reasoningSupported, t("reasoningSupported"))}
             ${chk("rtog", s.reasoningToggle, t("reasoningToggle"))}
           </div>
-          <label class="field">${esc(t("efforts"))}<input type="text" data-el="efforts" value="${esc(s.reasoningEfforts.join(", "))}" /></label>
-          <label class="field">${esc(t("reasoningField"))}<input type="text" data-el="rfield" value="${esc(s.reasoningField)}" /></label>
-          <button data-el="onlyHighest">${esc(t("onlyHighest"))}</button>
-          <p class="hint">${esc(t("onlyHighestHint"))}</p>
+          <div class="form-grid">
+            <label class="field">${esc(t("efforts"))}<input type="text" data-el="efforts" value="${esc(s.reasoningEfforts.join(", "))}" /></label>
+            <label class="field">${esc(t("reasoningField"))}<input type="text" data-el="rfield" value="${esc(s.reasoningField)}" /></label>
+          </div>
+          <div class="highest-row">
+            <button data-el="onlyHighest">${esc(t("onlyHighest"))}</button>
+            <p class="hint">${esc(t("onlyHighestHint"))}</p>
+          </div>
         </div>
       </div>
       <div class="card"><h3>${esc(t("previewTitle"))}</h3><pre class="preview" data-el="preview"></pre></div>`;
@@ -365,7 +381,7 @@ class MatcherPanel {
     searchInput?.addEventListener("keydown", (ev) => {
       if (ev.key !== "Enter") return;
       const q = searchInput.value.trim();
-      const results = this.catalog?.search(m.canonical, q, 30) ?? [];
+      const results = this.catalog?.search(undefined, q, 200) ?? [];
       const box = ed.querySelector<HTMLElement>('[data-el="results"]');
       if (!box) return;
       box.innerHTML = results.length === 0
